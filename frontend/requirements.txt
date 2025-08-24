@@ -1,0 +1,6 @@
+httpx>=0.24.0
+typing-extensions>=4.0.0
+dataclasses>=0.8;python_version<"3.7"
+flask>=2.0.0
+markdown>=3.4.0
+python-dotenv>=1.0.0 

@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}Error {{ error_code }} - GitLab MCP Code Reviewer{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="text-center">
+            <div class="mb-4">
+                <i class="fas fa-exclamation-triangle text-warning" style="font-size: 4rem;"></i>
+            </div>
+            
+            <h1 class="display-4 text-muted">{{ error_code }}</h1>
+            
+            <div class="mb-4">
+                <h4 class="text-muted">{{ error_message }}</h4>
+            </div>
+            
+            {% if error_code == 404 %}
+                <div class="alert alert-info">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-info-circle me-2"></i>Page Not Found
+                    </h5>
+                    <p class="mb-0">
+                        The page you're looking for doesn't exist or has been moved.
+                    </p>
+                </div>
+                
+                <div class="mb-4">
+                    <p class="text-muted">You might want to try:</p>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-home me-2"></i>
+                            <a href="{{ url_for('index') }}" class="text-decoration-none">Go back to Home</a>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-file-code me-2"></i>
+                            <a href="{{ url_for('file_review_form') }}" class="text-decoration-none">Review a File</a>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-code-merge me-2"></i>
+                            <a href="{{ url_for('merge_request_review_form') }}" class="text-decoration-none">Review a Merge Request</a>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-folder-open me-2"></i>
+                            <a href="{{ url_for('project_review_form') }}" class="text-decoration-none">Review a Project</a>
+                        </li>
+                    </ul>
+                </div>
+                
+            {% elif error_code == 500 %}
+                <div class="alert alert-danger">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-exclamation-circle me-2"></i>Server Error
+                    </h5>
+                    <p class="mb-0">
+                        Something went wrong on our end. Please try again later.
+                    </p>
+                </div>
+                
+                <div class="mb-4">
+                    <p class="text-muted">This might help:</p>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-refresh me-2"></i>
+                            <a href="javascript:window.location.reload();" class="text-decoration-none">Refresh the page</a>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-heartbeat me-2"></i>
+                            <a href="{{ url_for('api_health') }}" class="text-decoration-none">Check system health</a>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-cog me-2"></i>
+                            <a href="{{ url_for('settings') }}" class="text-decoration-none">Verify configuration</a>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-question-circle me-2"></i>
+                            <a href="{{ url_for('help_page') }}" class="text-decoration-none">Get help</a>
+                        </li>
+                    </ul>
+                </div>
+                
+            {% else %}
+                <div class="alert alert-warning">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Unexpected Error
+                    </h5>
+                    <p class="mb-0">
+                        An unexpected error occurred. Please try again or contact support if the problem persists.
+                    </p>
+                </div>
+                
+                <div class="mb-4">
+                    <p class="text-muted">You can:</p>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-home me-2"></i>
+                            <a href="{{ url_for('index') }}" class="text-decoration-none">Go back to Home</a>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-question-circle me-2"></i>
+                            <a href="{{ url_for('help_page') }}" class="text-decoration-none">Get help</a>
+                        </li>
+                    </ul>
+                </div>
+            {% endif %}
+            
+            <div class="d-flex justify-content-center gap-2">
+                <a href="{{ url_for('index') }}" class="btn btn-primary">
+                    <i class="fas fa-home me-2"></i>Back to Home
+                </a>
+                <button onclick="window.history.back()" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Go Back
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Additional Help Section -->
+<div class="row justify-content-center mt-5">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-question-circle me-2"></i>Need Help?
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6>
+                            <i class="fas fa-book me-2"></i>Documentation
+                        </h6>
+                        <p class="text-muted">
+                            Check our comprehensive help guide for detailed instructions.
+                        </p>
+                        <a href="{{ url_for('help_page') }}" class="btn btn-outline-primary btn-sm">
+                            View Help
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>
+                            <i class="fas fa-heartbeat me-2"></i>System Status
+                        </h6>
+                        <p class="text-muted">
+                            Check if all services are running properly.
+                        </p>
+                        <a href="{{ url_for('api_health') }}" class="btn btn-outline-success btn-sm">
+                            Health Check
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>
+                            <i class="fas fa-cog me-2"></i>Configuration
+                        </h6>
+                        <p class="text-muted">
+                            Verify your API keys and settings are correct.
+                        </p>
+                        <a href="{{ url_for('settings') }}" class="btn btn-outline-info btn-sm">
+                            Settings
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Common Issues -->
+<div class="row justify-content-center mt-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-tools me-2"></i>Common Issues
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="commonIssuesAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#issue1">
+                                <i class="fas fa-key me-2"></i>Authentication Issues
+                            </button>
+                        </h2>
+                        <div id="issue1" class="accordion-collapse collapse" data-bs-parent="#commonIssuesAccordion">
+                            <div class="accordion-body">
+                                <p><strong>Symptoms:</strong> 401 Unauthorized, 403 Forbidden errors</p>
+                                <p><strong>Solutions:</strong></p>
+                                <ul>
+                                    <li>Check your GitLab token has proper permissions (read_repository, read_api)</li>
+                                    <li>Verify your DeepSeek API key is valid and not expired</li>
+                                    <li>Ensure you have access to the specified GitLab project</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#issue2">
+                                <i class="fas fa-server me-2"></i>Connection Issues
+                            </button>
+                        </h2>
+                        <div id="issue2" class="accordion-collapse collapse" data-bs-parent="#commonIssuesAccordion">
+                            <div class="accordion-body">
+                                <p><strong>Symptoms:</strong> Connection timeouts, server unreachable</p>
+                                <p><strong>Solutions:</strong></p>
+                                <ul>
+                                    <li>Verify the GitLab MCP server is running on localhost:8080</li>
+                                    <li>Check if your GitLab instance URL is correct</li>
+                                    <li>Ensure network connectivity to GitLab and DeepSeek APIs</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#issue3">
+                                <i class="fas fa-file-alt me-2"></i>File Not Found
+                            </button>
+                        </h2>
+                        <div id="issue3" class="accordion-collapse collapse" data-bs-parent="#commonIssuesAccordion">
+                            <div class="accordion-body">
+                                <p><strong>Symptoms:</strong> File not found, empty project results</p>
+                                <p><strong>Solutions:</strong></p>
+                                <ul>
+                                    <li>Check the file path is correct and exists in the specified branch</li>
+                                    <li>Verify the project ID format (group/project or numeric ID)</li>
+                                    <li>Ensure the branch/tag/commit reference is valid</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

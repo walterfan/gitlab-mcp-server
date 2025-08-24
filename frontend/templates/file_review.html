@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}File Review - GitLab MCP Code Reviewer{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <h2>
+            <i class="fas fa-file-code me-2"></i>
+            File Review
+        </h2>
+        <p class="text-muted mb-4">
+            Review individual files for code quality, security vulnerabilities, performance issues, and best practices.
+        </p>
+
+        <form id="file-review-form">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-cog me-2"></i>Review Configuration
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="project_id" class="form-label">
+                                <i class="fab fa-gitlab me-1"></i>Project ID *
+                            </label>
+                            <input type="text" class="form-control" id="project_id" name="project_id" 
+                                   placeholder="group/project or 12345" required>
+                            <div class="form-text">GitLab project ID or path (e.g., 'group/project' or '123')</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="file_path" class="form-label">
+                                <i class="fas fa-file me-1"></i>File Path *
+                            </label>
+                            <input type="text" class="form-control" id="file_path" name="file_path" 
+                                   placeholder="src/main.py" required>
+                            <div class="form-text">Path to the file in the repository</div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="ref" class="form-label">
+                                <i class="fas fa-code-branch me-1"></i>Branch/Tag
+                            </label>
+                            <input type="text" class="form-control" id="ref" name="ref" 
+                                   value="main" placeholder="main">
+                            <div class="form-text">Git reference (branch, tag, or commit)</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="review_type" class="form-label">
+                                <i class="fas fa-search me-1"></i>Review Type
+                            </label>
+                            <select class="form-select" id="review_type" name="review_type">
+                                {% for value, label in review_types %}
+                                    <option value="{{ value }}" {% if value == 'general' %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="context" class="form-label">
+                            <i class="fas fa-info-circle me-1"></i>Context (Optional)
+                        </label>
+                        <textarea class="form-control" id="context" name="context" rows="2"
+                                  placeholder="Additional context about the file or specific areas to focus on..."></textarea>
+                        <div class="form-text">Provide additional context to help the AI understand the file's purpose</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="gitlab_base_url" class="form-label">
+                            <i class="fas fa-server me-1"></i>GitLab Base URL (Optional)
+                        </label>
+                        <input type="url" class="form-control" id="gitlab_base_url" name="gitlab_base_url" 
+                               placeholder="https://gitlab.example.com">
+                        <div class="form-text">Leave empty to use gitlab.com, or specify custom GitLab instance</div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Authentication:</strong> This form uses your saved GitLab token and LLM API key from 
+                        <a href="/settings" class="alert-link">Settings</a>. Make sure to configure them first.
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary" id="file-review-form-submit">
+                    <i class="fas fa-search me-2"></i>Review File
+                </button>
+                <button type="reset" class="btn btn-outline-secondary">
+                    <i class="fas fa-redo me-2"></i>Reset
+                </button>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div class="loading-spinner mt-4">
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Reviewing file...</span>
+                    </div>
+                    <div class="mt-2">
+                        <strong>Analyzing file with AI...</strong>
+                        <div class="text-muted">This may take a few moments</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="review-results mt-4"></div>
+        </form>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Review Types Info -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Review Types
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="reviewTypesAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="securityHeading">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#securityCollapse">
+                                <i class="fas fa-shield-alt text-danger me-2"></i>Security
+                            </button>
+                        </h2>
+                        <div id="securityCollapse" class="accordion-collapse collapse" 
+                             data-bs-parent="#reviewTypesAccordion">
+                            <div class="accordion-body">
+                                <small>
+                                    Focuses on security vulnerabilities, input validation, authentication flaws, 
+                                    and data exposure risks.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="performanceHeading">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#performanceCollapse">
+                                <i class="fas fa-tachometer-alt text-warning me-2"></i>Performance
+                            </button>
+                        </h2>
+                        <div id="performanceCollapse" class="accordion-collapse collapse" 
+                             data-bs-parent="#reviewTypesAccordion">
+                            <div class="accordion-body">
+                                <small>
+                                    Analyzes algorithmic complexity, memory usage, and optimization opportunities.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="qualityHeading">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#qualityCollapse">
+                                <i class="fas fa-star text-success me-2"></i>Code Quality
+                            </button>
+                        </h2>
+                        <div id="qualityCollapse" class="accordion-collapse collapse" 
+                             data-bs-parent="#reviewTypesAccordion">
+                            <div class="accordion-body">
+                                <small>
+                                    Assesses maintainability, readability, testability, and overall code quality.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tips -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-lightbulb me-2"></i>Tips
+                </h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        <small>Use Security type for authentication/authorization files</small>
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        <small>Use Performance type for algorithms and data processing</small>
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        <small>Provide context for better AI understanding</small>
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        <small>Review critical files individually for detailed analysis</small>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Load stored settings on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        const settings = getStoredSettings();
+        
+        // Load saved values
+        if (settings.gitlab_base_url) {
+            document.getElementById('gitlab_base_url').value = settings.gitlab_base_url;
+        }
+        if (settings.default_review_type) {
+            document.getElementById('review_type').value = settings.default_review_type;
+        }
+        
+        // Check if credentials are available
+        if (!checkRequiredSettings()) {
+            showError('file-review-form', ['Please configure your GitLab token and LLM API key in Settings before reviewing files.']);
+        }
+    });
+    
+    document.getElementById('file-review-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Check credentials first
+        if (!checkRequiredSettings()) {
+            showError('file-review-form', ['Please configure your GitLab token and LLM API key in Settings before reviewing files.']);
+            return;
+        }
+        
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData.entries());
+        
+        // Validate required fields
+        if (!data.project_id || !data.file_path) {
+            showError('file-review-form', ['Project ID and file path are required']);
+            return;
+        }
+        
+        // Show loading
+        showLoading('file-review-form');
+        
+        // Submit to API using stored credentials
+        makeAPIRequest('/api/review-file', data)
+        .then(response => response.json())
+        .then(data => {
+            hideLoading('file-review-form');
+            
+            if (data.success) {
+                // Show review results
+                const reviewHtml = formatReview(data.review);
+                document.querySelector('#file-review-form .review-results').innerHTML = reviewHtml;
+                showResults('file-review-form');
+                
+                // Scroll to results
+                document.querySelector('#file-review-form .review-results').scrollIntoView({
+                    behavior: 'smooth'
+                });
+            } else {
+                showError('file-review-form', data.errors || ['Review failed']);
+            }
+        })
+        .catch(error => {
+            hideLoading('file-review-form');
+            showError('file-review-form', ['Network error: ' + error.message]);
+        });
+    });
+    
+    // Auto-update review type description
+    document.getElementById('review_type').addEventListener('change', function() {
+        const descriptions = {
+            'security': 'Focuses on security vulnerabilities and best practices',
+            'performance': 'Analyzes performance bottlenecks and optimization opportunities', 
+            'best_practices': 'Reviews code style, patterns, and best practices',
+            'bug_detection': 'Looks for potential bugs and logic errors',
+            'code_quality': 'Assesses overall code quality and maintainability',
+            'general': 'Comprehensive review covering all aspects'
+        };
+        
+        // You could add a description area if needed
+    });
+    
+    // Reset form to defaults
+    document.querySelector('button[type="reset"]').addEventListener('click', function() {
+        setTimeout(() => {
+            const settings = getStoredSettings();
+            if (settings.gitlab_base_url) {
+                document.getElementById('gitlab_base_url').value = settings.gitlab_base_url;
+            }
+            if (settings.default_review_type) {
+                document.getElementById('review_type').value = settings.default_review_type;
+            }
+        }, 0);
+    });
+</script>
+{% endblock %} 

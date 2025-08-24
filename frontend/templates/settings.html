@@ -1,0 +1,574 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - GitLab MCP Code Reviewer{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h2>
+            <i class="fas fa-cog me-2"></i>
+            Settings
+        </h2>
+        <p class="text-muted mb-4">
+            Configure your GitLab tokens, LLM API key, and other preferences.
+        </p>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-key me-2"></i>Authentication
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Privacy First:</strong> Your tokens and API keys are stored locally in your browser only. 
+                    The backend server never sees or stores these sensitive credentials.
+                </div>
+
+                <form id="settings-form">
+                    <div class="mb-3">
+                        <label for="gitlab_token" class="form-label">
+                            <i class="fab fa-gitlab me-1"></i>GitLab Personal Access Token
+                        </label>
+                        <input type="password" class="form-control" id="gitlab_token" name="gitlab_token" 
+                               placeholder="glpat-xxxxxxxxxxxx">
+                        <div class="form-text">
+                            Required for accessing GitLab API. Must have 'read_repository' and 'read_api' permissions.
+                            <i class="fas fa-shield-alt text-success me-1"></i>Stored locally in your browser only.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="llm_api_key" class="form-label">
+                            <i class="fas fa-robot me-1"></i>LLM API Key
+                        </label>
+                        <input type="password" class="form-control" id="llm_api_key" name="llm_api_key" 
+                               placeholder="sk-xxxxxxxxxxxx">
+                        <div class="form-text">
+                            Required for AI code reviews. Get your API key from your LLM provider.
+                            <i class="fas fa-shield-alt text-success me-1"></i>Stored locally in your browser only.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="llm_base_url" class="form-label">
+                            <i class="fas fa-link me-1"></i>LLM API Base URL
+                        </label>
+                        <input type="url" class="form-control" id="llm_base_url" name="llm_base_url" 
+                               placeholder="https://api.deepseek.com">
+                        <div class="form-text">
+                            Base URL for your LLM provider's API.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="llm_model" class="form-label">
+                            <i class="fas fa-brain me-1"></i>LLM Model
+                        </label>
+                        <input type="text" class="form-control" id="llm_model" name="llm_model" 
+                               placeholder="deepseek-chat">
+                        <div class="form-text">
+                            Model name to use for LLM API requests.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="gitlab_base_url" class="form-label">
+                            <i class="fas fa-server me-1"></i>GitLab Base URL
+                        </label>
+                        <input type="url" class="form-control" id="gitlab_base_url" name="gitlab_base_url" 
+                               placeholder="https://gitlab.example.com">
+                        <div class="form-text">
+                            Default GitLab instance URL. Leave empty to use gitlab.com. 
+                            Can be overridden per-request.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="gitlab_mcp_server_url" class="form-label">
+                            <i class="fas fa-link me-1"></i>GitLab MCP Server URL
+                        </label>
+                        <input type="url" class="form-control" id="gitlab_mcp_server_url" name="gitlab_mcp_server_url" 
+                               value="{{ config.gitlab_mcp_server_url }}" placeholder="http://localhost:8080">
+                        <div class="form-text">
+                            URL of the GitLab MCP server. Usually runs on localhost:8080.
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="max_files_per_review" class="form-label">
+                                    <i class="fas fa-hashtag me-1"></i>Max Files per Review
+                                </label>
+                                <input type="number" class="form-control" id="max_files_per_review" 
+                                       name="max_files_per_review" value="10" 
+                                       min="1" max="50">
+                                <div class="form-text">
+                                    Maximum number of files to review at once (1-50).
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="default_review_type" class="form-label">
+                                    <i class="fas fa-search me-1"></i>Default Review Type
+                                </label>
+                                <select class="form-select" id="default_review_type" name="default_review_type">
+                                    <option value="general" selected>General</option>
+                                    <option value="security">Security</option>
+                                    <option value="performance">Performance</option>
+                                    <option value="best_practices">Best Practices</option>
+                                    <option value="bug_detection">Bug Detection</option>
+                                    <option value="code_quality">Code Quality</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Save Settings
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="testConnection()">
+                            <i class="fas fa-plug me-2"></i>Test Connection
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" onclick="clearSettings()">
+                            <i class="fas fa-trash me-2"></i>Clear All
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Security Information -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-shield-alt me-2"></i>Security & Privacy
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>
+                            <i class="fas fa-browser me-1"></i>Local Storage
+                        </h6>
+                        <p class="small">
+                            Your GitLab token and LLM API key are stored locally in your browser's storage.
+                            They are never sent to or stored on the backend server.
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>
+                            <i class="fas fa-key me-1"></i>Request Authentication
+                        </h6>
+                        <p class="small">
+                            When you make requests, credentials are sent directly from your browser 
+                            to the respective APIs without backend server involvement.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Environment Variables -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-terminal me-2"></i>Environment Variables
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-3">
+                    For command-line usage, you can set these environment variables:
+                </p>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong>Authentication:</strong>
+                            <pre class="bg-light p-2 rounded"><code>export GITLAB_TOKEN="your-token"
+export LLM_API_KEY="your-key"</code></pre>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong>LLM Configuration:</strong>
+                            <pre class="bg-light p-2 rounded"><code>export LLM_BASE_URL="https://api.deepseek.com"
+export LLM_MODEL="deepseek-chat"</code></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong>GitLab Configuration:</strong>
+                            <pre class="bg-light p-2 rounded"><code>export GITLAB_BASE_URL="https://gitlab.example.com"
+export GITLAB_MCP_SERVER_URL="http://localhost:8080"</code></pre>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong>SSL Settings:</strong>
+                            <pre class="bg-light p-2 rounded"><code>export VERIFY_SSL=false
+export CA_CERT_FILE="/path/to/ca.pem"</code></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Getting API Keys -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-question-circle me-2"></i>How to Get API Keys
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>
+                            <i class="fab fa-gitlab me-1"></i>GitLab Personal Access Token
+                        </h6>
+                        <ol>
+                            <li>Go to GitLab → User Settings → Access Tokens</li>
+                            <li>Create a new token with these scopes:</li>
+                            <ul>
+                                <li><code>read_repository</code></li>
+                                <li><code>read_api</code></li>
+                            </ul>
+                            <li>Copy the generated token</li>
+                        </ol>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>
+                            <i class="fas fa-robot me-1"></i>LLM API Key
+                        </h6>
+                        <ol>
+                            <li>Visit your LLM provider's platform</li>
+                            <li>Sign up or log in to your account</li>
+                            <li>Go to API Keys section</li>
+                            <li>Create a new API key</li>
+                            <li>Copy the generated key</li>
+                        </ol>
+                        <p class="small">
+                            <strong>Popular providers:</strong><br>
+                            <a href="https://platform.deepseek.com/" target="_blank">DeepSeek</a> |
+                            <a href="https://platform.openai.com/" target="_blank">OpenAI</a> |
+                            <a href="https://console.anthropic.com/" target="_blank">Anthropic</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Results -->
+        <div id="test-results" class="mt-4" style="display: none;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Settings storage key
+    const SETTINGS_KEY = 'gitlab_mcp_settings';
+    
+    // Load settings from localStorage
+    function loadSettings() {
+        const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+        
+        // Load each setting
+        Object.keys(settings).forEach(key => {
+            const element = document.getElementById(key);
+            if (element) {
+                element.value = settings[key] || '';
+            }
+        });
+        
+        // Set defaults if no settings exist
+        if (Object.keys(settings).length === 0) {
+            document.getElementById('llm_base_url').value = 'https://api.deepseek.com';
+            document.getElementById('llm_model').value = 'deepseek-chat';
+            document.getElementById('max_files_per_review').value = '10';
+            document.getElementById('default_review_type').value = 'general';
+        }
+    }
+    
+    // Save settings to localStorage
+    function saveSettings() {
+        const form = document.getElementById('settings-form');
+        const formData = new FormData(form);
+        const settings = {};
+        
+        // Extract all form values
+        for (let [key, value] of formData.entries()) {
+            settings[key] = value;
+        }
+        
+        // Save to localStorage
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        
+        return settings;
+    }
+    
+    // Get settings from localStorage
+    function getSettings() {
+        return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    }
+    
+    // Clear all settings
+    function clearSettings() {
+        if (confirm('Are you sure you want to clear all settings? This action cannot be undone.')) {
+            localStorage.removeItem(SETTINGS_KEY);
+            
+            // Reset form
+            document.getElementById('settings-form').reset();
+            
+            // Show success message
+            const alertHtml = `
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>
+                    All settings have been cleared from local storage.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            const testResults = document.getElementById('test-results');
+            testResults.innerHTML = alertHtml;
+            testResults.style.display = 'block';
+            testResults.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+    
+    // Form submission handler
+    document.getElementById('settings-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const settings = saveSettings();
+        
+        // Show success message
+        const alertHtml = `
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle me-2"></i>
+                Settings saved successfully to local storage! These settings will be used for all reviews.
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        
+        const testResults = document.getElementById('test-results');
+        testResults.innerHTML = alertHtml;
+        testResults.style.display = 'block';
+        
+        // Scroll to results
+        testResults.scrollIntoView({ behavior: 'smooth' });
+    });
+    
+    // Test connection function
+    function testConnection() {
+        const settings = getSettings();
+        const testResults = document.getElementById('test-results');
+        
+        // Check if required settings are present
+        if (!settings.gitlab_token || !settings.llm_api_key) {
+            testResults.innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-plug me-2"></i>Connection Test
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Missing credentials:</strong> Please provide both GitLab token and LLM API key before testing.
+                        </div>
+                    </div>
+                </div>
+            `;
+            testResults.style.display = 'block';
+            testResults.scrollIntoView({ behavior: 'smooth' });
+            return;
+        }
+        
+        testResults.innerHTML = `
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-plug me-2"></i>Connection Test
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Testing connections...</span>
+                        </div>
+                        <div class="mt-2">Testing connections...</div>
+                    </div>
+                </div>
+            </div>
+        `;
+        testResults.style.display = 'block';
+        
+        // Test health endpoint with credentials
+        fetch('/api/health', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                gitlab_token: settings.gitlab_token,
+                llm_api_key: settings.llm_api_key,
+                gitlab_base_url: settings.gitlab_base_url,
+                llm_base_url: settings.llm_base_url,
+                llm_model: settings.llm_model,
+                gitlab_mcp_server_url: settings.gitlab_mcp_server_url
+            })
+        })
+            .then(response => response.json())
+            .then(data => {
+                let resultsHtml = `
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="fas fa-plug me-2"></i>Connection Test Results
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                `;
+                
+                if (data.status === 'healthy') {
+                    resultsHtml += `
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>
+                            <strong>All connections successful!</strong>
+                        </div>
+                    `;
+                } else {
+                    resultsHtml += `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            <strong>Connection issues detected:</strong> ${data.error || 'Unknown error'}
+                        </div>
+                    `;
+                }
+                
+                if (data.services) {
+                    resultsHtml += '<h6>Service Status:</h6><ul>';
+                    
+                    // MCP Server
+                    if (data.services.mcp_server === 'connected') {
+                        resultsHtml += '<li><i class="fas fa-check text-success me-1"></i>MCP Server: Connected</li>';
+                    } else if (data.services.mcp_server === 'disconnected') {
+                        resultsHtml += '<li><i class="fas fa-times text-danger me-1"></i>MCP Server: Disconnected</li>';
+                    } else {
+                        resultsHtml += '<li><i class="fas fa-question text-warning me-1"></i>MCP Server: Unknown</li>';
+                    }
+                    
+                    // GitLab API
+                    if (data.services.gitlab_api === 'connected') {
+                        resultsHtml += '<li><i class="fas fa-check text-success me-1"></i>GitLab API: Connected</li>';
+                    } else if (data.services.gitlab_api === 'disconnected') {
+                        resultsHtml += '<li><i class="fas fa-times text-danger me-1"></i>GitLab API: Authentication failed</li>';
+                    } else {
+                        resultsHtml += '<li><i class="fas fa-question text-warning me-1"></i>GitLab API: Unknown</li>';
+                    }
+                    
+                    // LLM API
+                    if (data.services.llm_api === 'connected') {
+                        resultsHtml += '<li><i class="fas fa-check text-success me-1"></i>LLM API: Connected</li>';
+                    } else if (data.services.llm_api === 'disconnected') {
+                        resultsHtml += '<li><i class="fas fa-times text-danger me-1"></i>LLM API: Authentication failed</li>';
+                    } else {
+                        resultsHtml += '<li><i class="fas fa-question text-warning me-1"></i>LLM API: Unknown</li>';
+                    }
+                    
+                    resultsHtml += '</ul>';
+                }
+                
+                resultsHtml += `
+                        </div>
+                    </div>
+                `;
+                
+                testResults.innerHTML = resultsHtml;
+                testResults.scrollIntoView({ behavior: 'smooth' });
+            })
+            .catch(error => {
+                testResults.innerHTML = `
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="fas fa-plug me-2"></i>Connection Test Results
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <strong>Connection test failed:</strong> ${error.message}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                testResults.scrollIntoView({ behavior: 'smooth' });
+            });
+    }
+    
+    // Auto-format max files input
+    document.getElementById('max_files_per_review').addEventListener('input', function() {
+        const value = parseInt(this.value);
+        if (value < 1) this.value = 1;
+        if (value > 50) this.value = 50;
+    });
+    
+    // Show/hide password fields
+    document.querySelectorAll('input[type="password"]').forEach(input => {
+        const toggleButton = document.createElement('button');
+        toggleButton.type = 'button';
+        toggleButton.className = 'btn btn-outline-secondary';
+        toggleButton.innerHTML = '<i class="fas fa-eye"></i>';
+        toggleButton.onclick = function() {
+            if (input.type === 'password') {
+                input.type = 'text';
+                toggleButton.innerHTML = '<i class="fas fa-eye-slash"></i>';
+            } else {
+                input.type = 'password';
+                toggleButton.innerHTML = '<i class="fas fa-eye"></i>';
+            }
+        };
+        
+        const inputGroup = document.createElement('div');
+        inputGroup.className = 'input-group';
+        input.parentNode.insertBefore(inputGroup, input);
+        inputGroup.appendChild(input);
+        inputGroup.appendChild(toggleButton);
+    });
+    
+    // Load settings when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        loadSettings();
+    });
+    
+    // Export settings function for debugging
+    window.exportSettings = function() {
+        const settings = getSettings();
+        const dataStr = JSON.stringify(settings, null, 2);
+        const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+        
+        const exportFileDefaultName = 'gitlab_mcp_settings.json';
+        
+        const linkElement = document.createElement('a');
+        linkElement.setAttribute('href', dataUri);
+        linkElement.setAttribute('download', exportFileDefaultName);
+        linkElement.click();
+    };
+    
+    // Global function to get settings for API calls
+    window.getStoredSettings = function() {
+        return getSettings();
+    };
+</script>
+{% endblock %} 

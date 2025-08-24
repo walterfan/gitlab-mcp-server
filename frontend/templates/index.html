@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block title %}GitLab MCP Code Reviewer - Home{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Hero Section -->
+        <div class="jumbotron bg-primary text-white rounded p-5 mb-4">
+            <h1 class="display-4">
+                <i class="fas fa-robot me-3"></i>
+                AI-Powered Code Reviews
+            </h1>
+            <p class="lead">
+                Get intelligent code reviews for your GitLab projects using DeepSeek AI and the Model Context Protocol.
+            </p>
+            <p>
+                Review individual files, merge requests, or entire projects with specialized analysis for security, performance, and code quality.
+            </p>
+        </div>
+
+        <!-- Features Grid -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-file-code text-primary me-2"></i>
+                            File Review
+                        </h5>
+                        <p class="card-text">
+                            Review individual files for code quality, security vulnerabilities, performance issues, and best practices.
+                        </p>
+                        <a href="{{ url_for('file_review_form') }}" class="btn btn-primary">
+                            <i class="fas fa-arrow-right me-2"></i>Review File
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-code-merge text-success me-2"></i>
+                            Merge Request Review
+                        </h5>
+                        <p class="card-text">
+                            Comprehensive review of merge requests including all changed files and overall impact analysis.
+                        </p>
+                        <a href="{{ url_for('merge_request_review_form') }}" class="btn btn-success">
+                            <i class="fas fa-arrow-right me-2"></i>Review MR
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-folder-open text-warning me-2"></i>
+                            Project Review
+                        </h5>
+                        <p class="card-text">
+                            Review multiple files in a project based on file patterns and get an overview of code quality.
+                        </p>
+                        <a href="{{ url_for('project_review_form') }}" class="btn btn-warning">
+                            <i class="fas fa-arrow-right me-2"></i>Review Project
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-cog text-info me-2"></i>
+                            Configuration
+                        </h5>
+                        <p class="card-text">
+                            Configure your GitLab tokens, DeepSeek API key, and server settings for optimal performance.
+                        </p>
+                        <a href="{{ url_for('settings') }}" class="btn btn-info">
+                            <i class="fas fa-arrow-right me-2"></i>Settings
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Review Types -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-search me-2"></i>Review Types
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-shield-alt text-danger me-2"></i>
+                                <strong>Security</strong> - Vulnerability detection and security best practices
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-tachometer-alt text-warning me-2"></i>
+                                <strong>Performance</strong> - Optimization opportunities and bottleneck analysis
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-code text-primary me-2"></i>
+                                <strong>Best Practices</strong> - Code style and design patterns
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-bug text-info me-2"></i>
+                                <strong>Bug Detection</strong> - Logic errors and edge cases
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-star text-success me-2"></i>
+                                <strong>Code Quality</strong> - Maintainability and readability
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-search-plus text-secondary me-2"></i>
+                                <strong>General</strong> - Comprehensive code review
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Quick Status -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-heartbeat me-2"></i>System Status
+                </h6>
+            </div>
+            <div class="card-body">
+                <div id="status-loading" class="text-center">
+                    <div class="spinner-border spinner-border-sm" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <small class="d-block mt-2">Checking status...</small>
+                </div>
+                <div id="status-content" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- Quick Tips -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-lightbulb me-2"></i>Quick Tips
+                </h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        Use specific review types for focused analysis
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        Review security-sensitive files with Security type
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        Configure tokens in Settings for convenience
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        Use file patterns to review specific file types
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Configuration Status -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-cog me-2"></i>Configuration
+                </h6>
+            </div>
+            <div class="card-body" id="config-status">
+                <div class="text-center">
+                    <div class="spinner-border spinner-border-sm" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <small class="d-block mt-2">Checking configuration...</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Check system status and configuration on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        // Check system status
+        makeAPIRequest('/api/health', {}, 'POST')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('status-loading').style.display = 'none';
+                document.getElementById('status-content').style.display = 'block';
+                
+                let statusHtml = '';
+                if (data.status === 'healthy') {
+                    statusHtml += '<div class="text-success mb-2"><i class="fas fa-check-circle me-2"></i>System Healthy</div>';
+                } else {
+                    statusHtml += '<div class="text-danger mb-2"><i class="fas fa-exclamation-circle me-2"></i>System Issues</div>';
+                }
+                
+                if (data.services) {
+                    statusHtml += '<small class="text-muted">Services:</small><br>';
+                    
+                    // MCP Server status
+                    if (data.services.mcp_server === 'connected') {
+                        statusHtml += '<small><i class="fas fa-check text-success me-1"></i>MCP Server</small><br>';
+                    } else if (data.services.mcp_server === 'disconnected') {
+                        statusHtml += '<small><i class="fas fa-times text-danger me-1"></i>MCP Server</small><br>';
+                    } else {
+                        statusHtml += '<small><i class="fas fa-question text-warning me-1"></i>MCP Server</small><br>';
+                    }
+                    
+                    // GitLab API status
+                    if (data.services.gitlab_api === 'connected') {
+                        statusHtml += '<small><i class="fas fa-check text-success me-1"></i>GitLab API</small><br>';
+                    } else if (data.services.gitlab_api === 'disconnected') {
+                        statusHtml += '<small><i class="fas fa-times text-danger me-1"></i>GitLab API</small><br>';
+                    } else {
+                        statusHtml += '<small><i class="fas fa-question text-warning me-1"></i>GitLab API</small><br>';
+                    }
+                    
+                    // LLM API status
+                    if (data.services.llm_api === 'connected') {
+                        statusHtml += '<small><i class="fas fa-check text-success me-1"></i>LLM API</small>';
+                    } else if (data.services.llm_api === 'disconnected') {
+                        statusHtml += '<small><i class="fas fa-times text-danger me-1"></i>LLM API</small>';
+                    } else {
+                        statusHtml += '<small><i class="fas fa-question text-warning me-1"></i>LLM API</small>';
+                    }
+                }
+                
+                document.getElementById('status-content').innerHTML = statusHtml;
+            })
+            .catch(error => {
+                document.getElementById('status-loading').style.display = 'none';
+                document.getElementById('status-content').style.display = 'block';
+                document.getElementById('status-content').innerHTML = 
+                    '<div class="text-danger"><i class="fas fa-exclamation-triangle me-2"></i>Unable to check status</div>';
+            });
+        
+        // Check configuration status from localStorage
+        checkConfigurationStatus();
+    });
+    
+    function checkConfigurationStatus() {
+        const settings = getStoredSettings();
+        const configStatus = document.getElementById('config-status');
+        
+        let configHtml = '';
+        
+        // GitLab Token
+        configHtml += '<div class="mb-2">';
+        configHtml += '<small class="text-muted">GitLab Token:</small>';
+        configHtml += '<div>';
+        if (settings.gitlab_token) {
+            configHtml += '<i class="fas fa-check-circle text-success me-1"></i>';
+            configHtml += '<span class="text-success">Configured</span>';
+        } else {
+            configHtml += '<i class="fas fa-exclamation-circle text-warning me-1"></i>';
+            configHtml += '<span class="text-warning">Not configured</span>';
+        }
+        configHtml += '</div>';
+        configHtml += '</div>';
+        
+        // LLM API Key
+        configHtml += '<div class="mb-2">';
+        configHtml += '<small class="text-muted">LLM API Key:</small>';
+        configHtml += '<div>';
+        if (settings.llm_api_key) {
+            configHtml += '<i class="fas fa-check-circle text-success me-1"></i>';
+            configHtml += '<span class="text-success">Configured</span>';
+        } else {
+            configHtml += '<i class="fas fa-exclamation-circle text-warning me-1"></i>';
+            configHtml += '<span class="text-warning">Not configured</span>';
+        }
+        configHtml += '</div>';
+        configHtml += '</div>';
+        
+        // MCP Server URL
+        configHtml += '<div class="mb-2">';
+        configHtml += '<small class="text-muted">MCP Server:</small>';
+        configHtml += '<div>';
+        configHtml += '<i class="fas fa-info-circle text-info me-1"></i>';
+        configHtml += '<span class="text-info">' + (settings.gitlab_mcp_server_url || 'http://localhost:8080') + '</span>';
+        configHtml += '</div>';
+        configHtml += '</div>';
+        
+        // LLM Provider
+        if (settings.llm_base_url) {
+            configHtml += '<div class="mb-2">';
+            configHtml += '<small class="text-muted">LLM Provider:</small>';
+            configHtml += '<div>';
+            configHtml += '<i class="fas fa-robot text-info me-1"></i>';
+            configHtml += '<span class="text-info">' + settings.llm_base_url + '</span>';
+            configHtml += '</div>';
+            configHtml += '</div>';
+        }
+        
+        // Configure button if needed
+        if (!settings.gitlab_token || !settings.llm_api_key) {
+            configHtml += '<div class="mt-3">';
+            configHtml += '<a href="/settings" class="btn btn-outline-primary btn-sm">';
+            configHtml += '<i class="fas fa-cog me-1"></i>Configure';
+            configHtml += '</a>';
+            configHtml += '</div>';
+        }
+        
+        configStatus.innerHTML = configHtml;
+    }
+</script>
+{% endblock %} 

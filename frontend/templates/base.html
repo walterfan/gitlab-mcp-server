@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GitLab MCP Code Reviewer{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Prism.js for syntax highlighting -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/themes/prism.min.css" rel="stylesheet">
+    
+    <style>
+        .navbar-brand {
+            font-weight: bold;
+        }
+        .review-card {
+            margin-bottom: 1rem;
+            border-left: 4px solid #007bff;
+        }
+        .review-card.severity-high {
+            border-left-color: #dc3545;
+        }
+        .review-card.severity-medium {
+            border-left-color: #ffc107;
+        }
+        .review-card.severity-low {
+            border-left-color: #28a745;
+        }
+        .review-card.severity-critical {
+            border-left-color: #6f42c1;
+        }
+        .loading-spinner {
+            display: none;
+        }
+        .review-results {
+            display: none;
+        }
+        .severity-badge {
+            font-size: 0.8em;
+        }
+        .confidence-bar {
+            height: 8px;
+            border-radius: 4px;
+        }
+        .suggestion-item {
+            margin-bottom: 0.5rem;
+            padding: 0.5rem;
+            background-color: #f8f9fa;
+            border-radius: 0.25rem;
+            border-left: 3px solid #007bff;
+        }
+        .footer {
+            margin-top: 3rem;
+            padding: 2rem 0;
+            background-color: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-code-branch me-2"></i>
+                GitLab MCP Code Reviewer
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('index') }}">
+                            <i class="fas fa-home me-1"></i>Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('file_review_form') }}">
+                            <i class="fas fa-file-code me-1"></i>File Review
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('merge_request_review_form') }}">
+                            <i class="fas fa-code-merge me-1"></i>Merge Request
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('project_review_form') }}">
+                            <i class="fas fa-folder-open me-1"></i>Project Review
+                        </a>
+                    </li>
+                </ul>
+                
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('settings') }}">
+                            <i class="fas fa-cog me-1"></i>Settings
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('help_page') }}">
+                            <i class="fas fa-question-circle me-1"></i>Help
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6><i class="fas fa-robot me-2"></i>Powered by DeepSeek AI</h6>
+                    <p class="text-muted mb-0">
+                        AI-powered code reviews for GitLab projects using the Model Context Protocol.
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <h6>Links</h6>
+                    <a href="{{ url_for('help_page') }}" class="text-decoration-none me-3">
+                        <i class="fas fa-question-circle me-1"></i>Help
+                    </a>
+                    <a href="{{ url_for('api_health') }}" class="text-decoration-none me-3">
+                        <i class="fas fa-heartbeat me-1"></i>Health
+                    </a>
+                    <a href="https://github.com/your-repo/gitlab-mcp-server" class="text-decoration-none" target="_blank">
+                        <i class="fab fa-github me-1"></i>GitHub
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Prism.js for syntax highlighting -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/components/prism-bash.min.js"></script>
+    
+    <!-- Common JavaScript functions -->
+    <script>
+        // Settings localStorage utilities
+        const SETTINGS_KEY = 'gitlab_mcp_settings';
+        
+        // Get settings from localStorage
+        function getStoredSettings() {
+            return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+        }
+        
+        // Save settings to localStorage
+        function saveStoredSettings(settings) {
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        }
+        
+        // Check if required settings are configured
+        function checkRequiredSettings() {
+            const settings = getStoredSettings();
+            return settings.gitlab_token && settings.llm_api_key;
+        }
+        
+        // Show settings warning if not configured
+        function showSettingsWarning() {
+            const alertHtml = `
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Settings Required:</strong> Please configure your GitLab token and LLM API key before using the reviewer.
+                    <a href="/settings" class="alert-link">Go to Settings</a>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            // Find the first container div and prepend the warning
+            const container = document.querySelector('.container');
+            if (container) {
+                container.insertAdjacentHTML('afterbegin', alertHtml);
+            }
+        }
+        
+        // Create headers for API calls including credentials
+        function createAPIHeaders() {
+            const settings = getStoredSettings();
+            return {
+                'Content-Type': 'application/json',
+                'X-GitLab-Token': settings.gitlab_token || '',
+                'X-LLM-API-Key': settings.llm_api_key || '',
+                'X-GitLab-Base-URL': settings.gitlab_base_url || '',
+                'X-LLM-Base-URL': settings.llm_base_url || '',
+                'X-LLM-Model': settings.llm_model || ''
+            };
+        }
+        
+        // Make API request with stored credentials
+        function makeAPIRequest(endpoint, data, method = 'POST') {
+            const settings = getStoredSettings();
+            
+            return fetch(endpoint, {
+                method: method,
+                headers: createAPIHeaders(),
+                body: JSON.stringify({
+                    ...data,
+                    // Include settings in request body for backward compatibility
+                    gitlab_token: settings.gitlab_token,
+                    llm_api_key: settings.llm_api_key,
+                    llm_base_url: settings.llm_base_url,
+                    llm_model: settings.llm_model,
+                    gitlab_base_url: settings.gitlab_base_url,
+                    gitlab_mcp_server_url: settings.gitlab_mcp_server_url
+                })
+            });
+        }
+        
+        // Common functions for all pages
+        
+        function showLoading(formId) {
+            document.getElementById(formId + '-submit').disabled = true;
+            document.querySelector('#' + formId + ' .loading-spinner').style.display = 'block';
+            document.querySelector('#' + formId + ' .review-results').style.display = 'none';
+        }
+        
+        function hideLoading(formId) {
+            document.getElementById(formId + '-submit').disabled = false;
+            document.querySelector('#' + formId + ' .loading-spinner').style.display = 'none';
+        }
+        
+        function showResults(formId) {
+            document.querySelector('#' + formId + ' .review-results').style.display = 'block';
+        }
+        
+        function formatReview(review) {
+            let severityClass = 'severity-' + review.severity.toLowerCase();
+            let severityBadge = getSeverityBadge(review.severity);
+            let confidenceBar = getConfidenceBar(review.confidence);
+            
+            let suggestionsHtml = '';
+            if (review.suggestions && review.suggestions.length > 0) {
+                suggestionsHtml = '<h6><i class="fas fa-lightbulb me-2"></i>Suggestions:</h6>';
+                review.suggestions.forEach(suggestion => {
+                    suggestionsHtml += `<div class="suggestion-item">${suggestion}</div>`;
+                });
+            }
+            
+            return `
+                <div class="card review-card ${severityClass}">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">
+                            <i class="fas fa-file-code me-2"></i>${review.file_path}
+                        </h6>
+                        ${severityBadge}
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-sm-6">
+                                <small class="text-muted">Review Type:</small>
+                                <div>${review.review_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <small class="text-muted">Confidence:</small>
+                                <div>${confidenceBar}</div>
+                            </div>
+                        </div>
+                        
+                        <h6><i class="fas fa-search me-2"></i>Review:</h6>
+                        <div class="review-content" style="white-space: pre-wrap;">${review.review_text}</div>
+                        
+                        ${suggestionsHtml}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getSeverityBadge(severity) {
+            const badges = {
+                'CRITICAL': '<span class="badge bg-dark severity-badge">CRITICAL</span>',
+                'HIGH': '<span class="badge bg-danger severity-badge">HIGH</span>',
+                'MEDIUM': '<span class="badge bg-warning severity-badge">MEDIUM</span>',
+                'LOW': '<span class="badge bg-success severity-badge">LOW</span>'
+            };
+            return badges[severity] || '<span class="badge bg-secondary severity-badge">' + severity + '</span>';
+        }
+        
+        function getConfidenceBar(confidence) {
+            const percentage = Math.round(confidence * 100);
+            const color = confidence >= 0.8 ? 'bg-success' : confidence >= 0.6 ? 'bg-warning' : 'bg-danger';
+            return `
+                <div class="confidence-bar bg-light">
+                    <div class="confidence-bar ${color}" style="width: ${percentage}%"></div>
+                </div>
+                <small class="text-muted">${percentage}%</small>
+            `;
+        }
+        
+        function showError(formId, errors) {
+            let errorHtml = '<div class="alert alert-danger alert-dismissible fade show" role="alert">';
+            if (Array.isArray(errors)) {
+                errors.forEach(error => {
+                    errorHtml += `<div>${error}</div>`;
+                });
+            } else {
+                errorHtml += errors;
+            }
+            errorHtml += '<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>';
+            
+            document.querySelector('#' + formId + ' .review-results').innerHTML = errorHtml;
+            showResults(formId);
+        }
+        
+        function formatSummary(summary) {
+            if (!summary) return '';
+            
+            return `
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Review Summary</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-sm-3">
+                                <div class="text-center">
+                                    <h4>${summary.total_files}</h4>
+                                    <small class="text-muted">Total Files</small>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="text-center">
+                                    <h4 class="text-danger">${summary.high_severity}</h4>
+                                    <small class="text-muted">High/Critical</small>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="text-center">
+                                    <h4 class="text-warning">${summary.medium_severity}</h4>
+                                    <small class="text-muted">Medium</small>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="text-center">
+                                    <h4 class="text-success">${summary.low_severity}</h4>
+                                    <small class="text-muted">Low</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-12 text-center">
+                                <small class="text-muted">Average Confidence: ${Math.round(summary.avg_confidence * 100)}%</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Check settings on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Don't show warning on settings page itself
+            if (window.location.pathname !== '/settings') {
+                if (!checkRequiredSettings()) {
+                    showSettingsWarning();
+                }
+            }
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html> 
